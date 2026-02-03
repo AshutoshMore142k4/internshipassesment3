@@ -7,13 +7,14 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/hooks/useAuth';
 
 interface CommentThreadProps {
   comments: Comment[];
-  postId: number;
+  postId: string;
   depth?: number;
   maxDepth?: number;
-  onReply?: (parentId: number, content: string) => Promise<void>;
+  onReply?: (parentId: string, content: string) => Promise<void>;
 }
 
 export function CommentThread({
@@ -45,10 +46,10 @@ export function CommentThread({
 
 interface CommentItemProps {
   comment: Comment;
-  postId: number;
+  postId: string;
   depth: number;
   maxDepth: number;
-  onReply?: (parentId: number, content: string) => Promise<void>;
+  onReply?: (parentId: string, content: string) => Promise<void>;
 }
 
 function CommentItem({ comment, postId, depth, maxDepth, onReply }: CommentItemProps) {
@@ -56,6 +57,7 @@ function CommentItem({ comment, postId, depth, maxDepth, onReply }: CommentItemP
   const [replyContent, setReplyContent] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showReplies, setShowReplies] = useState(true);
+  const { user } = useAuth();
 
   const handleSubmitReply = async () => {
     if (!replyContent.trim() || !onReply) return;
@@ -71,21 +73,21 @@ function CommentItem({ comment, postId, depth, maxDepth, onReply }: CommentItemP
   };
 
   const hasChildren = comment.children && comment.children.length > 0;
-  const canReply = depth < maxDepth;
+  const canReply = depth < maxDepth && !!user;
 
   return (
     <div className="py-3 animate-fade-in">
       <div className="flex gap-3">
         <Avatar className="h-8 w-8 flex-shrink-0">
-          <AvatarImage src={comment.author.avatar_url} alt={comment.author.username} />
+          <AvatarImage src={comment.author?.avatar_url || undefined} alt={comment.author?.username} />
           <AvatarFallback className="bg-secondary text-secondary-foreground text-xs">
-            {comment.author.username.slice(0, 2).toUpperCase()}
+            {comment.author?.username?.slice(0, 2).toUpperCase() || 'UN'}
           </AvatarFallback>
         </Avatar>
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-medium text-sm">{comment.author.username}</span>
+            <span className="font-medium text-sm">{comment.author?.username || 'Unknown'}</span>
             <span className="text-xs text-muted-foreground">
               {formatDistanceToNow(new Date(comment.created_at), { addSuffix: true })}
             </span>
@@ -153,7 +155,7 @@ function CommentItem({ comment, postId, depth, maxDepth, onReply }: CommentItemP
           {/* Nested replies */}
           {hasChildren && (
             <div className="mt-2">
-              {comment.children.length > 2 && (
+              {comment.children!.length > 2 && (
                 <Button
                   variant="ghost"
                   size="sm"
@@ -161,14 +163,14 @@ function CommentItem({ comment, postId, depth, maxDepth, onReply }: CommentItemP
                   onClick={() => setShowReplies(!showReplies)}
                 >
                   {showReplies
-                    ? `Hide ${comment.children.length} replies`
-                    : `Show ${comment.children.length} replies`}
+                    ? `Hide ${comment.children!.length} replies`
+                    : `Show ${comment.children!.length} replies`}
                 </Button>
               )}
               
               {showReplies && (
                 <CommentThread
-                  comments={comment.children}
+                  comments={comment.children!}
                   postId={postId}
                   depth={depth + 1}
                   maxDepth={maxDepth}

@@ -8,21 +8,21 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 
-// Mock data for demo (remove when Django API is connected)
+// Mock data for demo
 const MOCK_LEADERBOARD: LeaderboardEntry[] = [
-  { rank: 1, user: { id: 1, username: 'alice_dev', created_at: '2024-01-01', karma_24h: 156 }, karma_24h: 156 },
-  { rank: 2, user: { id: 2, username: 'bob_coder', created_at: '2024-01-02', karma_24h: 142 }, karma_24h: 142 },
-  { rank: 3, user: { id: 3, username: 'charlie_ui', created_at: '2024-01-03', karma_24h: 128 }, karma_24h: 128 },
-  { rank: 4, user: { id: 4, username: 'diana_rust', created_at: '2024-01-04', karma_24h: 95 }, karma_24h: 95 },
-  { rank: 5, user: { id: 5, username: 'evan_py', created_at: '2024-01-05', karma_24h: 87 }, karma_24h: 87 },
+  { rank: 1, user: { id: '1', user_id: 'u1', username: 'alice_dev', avatar_url: null, created_at: '2024-01-01' }, karma_24h: 156 },
+  { rank: 2, user: { id: '2', user_id: 'u2', username: 'bob_coder', avatar_url: null, created_at: '2024-01-02' }, karma_24h: 142 },
+  { rank: 3, user: { id: '3', user_id: 'u3', username: 'charlie_ui', avatar_url: null, created_at: '2024-01-03' }, karma_24h: 128 },
+  { rank: 4, user: { id: '4', user_id: 'u4', username: 'diana_rust', avatar_url: null, created_at: '2024-01-04' }, karma_24h: 95 },
+  { rank: 5, user: { id: '5', user_id: 'u5', username: 'evan_py', avatar_url: null, created_at: '2024-01-05' }, karma_24h: 87 },
 ];
 
 interface LeaderboardProps {
-  refreshInterval?: number; // in milliseconds
+  refreshInterval?: number;
   useMockData?: boolean;
 }
 
-export function Leaderboard({ refreshInterval = 30000, useMockData = true }: LeaderboardProps) {
+export function Leaderboard({ refreshInterval = 30000, useMockData = false }: LeaderboardProps) {
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -33,7 +33,6 @@ export function Leaderboard({ refreshInterval = 30000, useMockData = true }: Lea
     
     try {
       if (useMockData) {
-        // Simulate API delay
         await new Promise(resolve => setTimeout(resolve, 500));
         setEntries(MOCK_LEADERBOARD);
       } else {
@@ -142,7 +141,7 @@ export function Leaderboard({ refreshInterval = 30000, useMockData = true }: Lea
                 </div>
                 
                 <Avatar className="h-8 w-8">
-                  <AvatarImage src={entry.user.avatar_url} alt={entry.user.username} />
+                  <AvatarImage src={entry.user.avatar_url || undefined} alt={entry.user.username} />
                   <AvatarFallback className="bg-secondary text-secondary-foreground text-xs">
                     {entry.user.username.slice(0, 2).toUpperCase()}
                   </AvatarFallback>
