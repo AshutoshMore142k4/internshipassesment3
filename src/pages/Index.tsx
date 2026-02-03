@@ -1,9 +1,15 @@
+import { Link } from 'react-router-dom';
 import { Feed } from '@/components/Feed';
 import { Leaderboard } from '@/components/Leaderboard';
 import { Separator } from '@/components/ui/separator';
-import { Flame } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Flame, LogIn, LogOut } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 const Index = () => {
+  const { user, profile, signOut, loading } = useAuth();
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -15,15 +21,28 @@ const Index = () => {
           </div>
           <div className="flex-1" />
           <nav className="flex items-center gap-4 text-sm font-medium">
-            <a href="#" className="text-foreground/60 hover:text-foreground transition-colors">
-              Explore
-            </a>
-            <a href="#" className="text-foreground/60 hover:text-foreground transition-colors">
-              Notifications
-            </a>
-            <a href="#" className="text-foreground/60 hover:text-foreground transition-colors">
-              Profile
-            </a>
+            {loading ? null : user ? (
+              <div className="flex items-center gap-3">
+                <Avatar className="h-8 w-8">
+                  <AvatarImage src={profile?.avatar_url || undefined} alt={profile?.username} />
+                  <AvatarFallback className="bg-primary/10 text-primary text-xs">
+                    {profile?.username?.slice(0, 2).toUpperCase() || 'U'}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="text-sm font-medium hidden sm:inline">{profile?.username}</span>
+                <Button variant="ghost" size="sm" onClick={signOut} className="gap-2">
+                  <LogOut size={16} />
+                  <span className="hidden sm:inline">Sign Out</span>
+                </Button>
+              </div>
+            ) : (
+              <Link to="/auth">
+                <Button variant="default" size="sm" className="gap-2">
+                  <LogIn size={16} />
+                  Sign In
+                </Button>
+              </Link>
+            )}
           </nav>
         </div>
       </header>
@@ -33,13 +52,13 @@ const Index = () => {
         <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
           {/* Feed Column */}
           <div className="min-w-0">
-            <Feed useMockData={true} />
+            <Feed />
           </div>
 
           {/* Sidebar */}
           <aside className="hidden lg:block space-y-6">
             <div className="sticky top-20">
-              <Leaderboard useMockData={true} />
+              <Leaderboard />
               
               <Separator className="my-6" />
               
@@ -61,17 +80,19 @@ const Index = () => {
                 </p>
               </div>
 
-              {/* Django API Notice */}
-              <div className="mt-4 rounded-lg border border-warning/50 bg-warning/10 p-4">
-                <h4 className="font-semibold text-sm mb-2 text-warning">
-                  ⚠️ Demo Mode
-                </h4>
-                <p className="text-xs text-muted-foreground">
-                  Using mock data. Connect to your Django API by setting{' '}
-                  <code className="bg-muted px-1 rounded">VITE_API_URL</code>{' '}
-                  in <code className="bg-muted px-1 rounded">.env</code>
-                </p>
-              </div>
+              {!user && (
+                <div className="mt-4 rounded-lg border border-primary/50 bg-primary/5 p-4">
+                  <h4 className="font-semibold text-sm mb-2">
+                    Join the Community
+                  </h4>
+                  <p className="text-xs text-muted-foreground mb-3">
+                    Sign in to create posts, comment, and earn karma!
+                  </p>
+                  <Link to="/auth">
+                    <Button size="sm" className="w-full">Sign In</Button>
+                  </Link>
+                </div>
+              )}
             </div>
           </aside>
         </div>

@@ -3,10 +3,11 @@ import { Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { postsApi } from '@/services/api';
 import { useToast } from '@/hooks/use-toast';
 import { Post } from '@/types';
+import { useAuth } from '@/hooks/useAuth';
 
 interface CreatePostProps {
   onPostCreated?: (post: Post) => void;
@@ -16,6 +17,7 @@ export function CreatePost({ onPostCreated }: CreatePostProps) {
   const [content, setContent] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
+  const { profile } = useAuth();
 
   const handleSubmit = async () => {
     if (!content.trim()) return;
@@ -49,8 +51,9 @@ export function CreatePost({ onPostCreated }: CreatePostProps) {
       <CardContent className="pt-4">
         <div className="flex gap-3">
           <Avatar className="h-10 w-10 flex-shrink-0">
+            <AvatarImage src={profile?.avatar_url || undefined} alt={profile?.username} />
             <AvatarFallback className="bg-primary text-primary-foreground">
-              ME
+              {profile?.username?.slice(0, 2).toUpperCase() || 'ME'}
             </AvatarFallback>
           </Avatar>
 

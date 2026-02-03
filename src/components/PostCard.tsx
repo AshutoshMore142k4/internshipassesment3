@@ -17,6 +17,7 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { commentsApi } from '@/services/api';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/useAuth';
 
 interface PostCardProps {
   post: Post;
@@ -29,14 +30,24 @@ export function PostCard({ post, onUpdate }: PostCardProps) {
   const [newComment, setNewComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
+  const { user } = useAuth();
 
   const handleAddComment = async () => {
     if (!newComment.trim()) return;
 
+    if (!user) {
+      toast({
+        title: 'Sign in required',
+        description: 'Please sign in to comment',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const comment = await commentsApi.create({
-        post: post.id,
+        post_id: post.id,
         content: newComment,
       });
       
@@ -57,12 +68,12 @@ export function PostCard({ post, onUpdate }: PostCardProps) {
     }
   };
 
-  const handleReply = async (parentId: number, content: string) => {
+  const handleReply = async (parentId: string, content: string) => {
     try {
       const reply = await commentsApi.create({
-        post: post.id,
+        post_id: post.id,
         content,
-        parent: parentId,
+        parent_id: parentId,
       });
 
       // Update the comment tree
@@ -105,13 +116,13 @@ export function PostCard({ post, onUpdate }: PostCardProps) {
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">
             <Avatar className="h-10 w-10">
-              <AvatarImage src={post.author.avatar_url} alt={post.author.username} />
+              <AvatarImage src={post.author?.avatar_url || undefined} alt={post.author?.username} />
               <AvatarFallback className="bg-primary/10 text-primary font-medium">
-                {post.author.username.slice(0, 2).toUpperCase()}
+                {post.author?.username?.slice(0, 2).toUpperCase() || 'UN'}
               </AvatarFallback>
             </Avatar>
             <div>
-              <h4 className="font-semibold text-sm">{post.author.username}</h4>
+              <h4 className="font-semibold text-sm">{post.author?.username || 'Unknown'}</h4>
               <p className="text-xs text-muted-foreground">
                 {formatDistanceToNow(new Date(post.created_at), { addSuffix: true })}
               </p>
@@ -183,27 +194,29 @@ export function PostCard({ post, onUpdate }: PostCardProps) {
             <Separator className="my-3" />
             
             {/* New Comment Input */}
-            <div className="flex gap-2 mb-4">
-              <Textarea
-                placeholder="Write a comment..."
-                value={newComment}
-                onChange={(e) => setNewComment(e.target.value)}
-                className="min-h-[60px] text-sm resize-none"
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-                    handleAddComment();
-                  }
-                }}
-              />
-              <Button
-                size="sm"
-                onClick={handleAddComment}
-                disabled={!newComment.trim() || isSubmitting}
-                className="self-end"
-              >
-                <Send size={14} />
-              </Button>
-            </div>
+            {user && (
+              <div className="flex gap-2 mb-4">
+                <Textarea
+                  placeholder="Write a comment..."
+                  value={newComment}
+                  onChange={(e) => setNewComment(e.target.value)}
+                  className="min-h-[60px] text-sm resize-none"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                      handleAddComment();
+                    }
+                  }}
+                />
+                <Button
+                  size="sm"
+                  onClick={handleAddComment}
+                  disabled={!newComment.trim() || isSubmitting}
+                  className="self-end"
+                >
+                  <Send size={14} />
+                </Button>
+              </div>
+            )}
 
             {/* Comment Thread */}
             {comments.length > 0 ? (

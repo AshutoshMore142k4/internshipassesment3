@@ -4,10 +4,11 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { postsApi, commentsApi } from '@/services/api';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/useAuth';
 
 interface LikeButtonProps {
   type: 'post' | 'comment';
-  id: number;
+  id: string;
   initialLikeCount: number;
   initialIsLiked: boolean;
   size?: 'sm' | 'md' | 'lg';
@@ -27,9 +28,19 @@ export function LikeButton({
   const [isLoading, setIsLoading] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
   const { toast } = useToast();
+  const { user } = useAuth();
 
   const handleLike = async () => {
     if (isLoading) return;
+
+    if (!user) {
+      toast({
+        title: 'Sign in required',
+        description: 'Please sign in to like posts',
+        variant: 'destructive',
+      });
+      return;
+    }
 
     // Optimistic update
     const previousLikeCount = likeCount;
@@ -52,7 +63,8 @@ export function LikeButton({
       
       // Sync with server response
       setLikeCount(response.like_count);
-      onLikeChange?.(response.like_count, newIsLiked);
+      setIsLiked(response.status === 'liked');
+      onLikeChange?.(response.like_count, response.status === 'liked');
     } catch (error) {
       // Rollback on error
       setIsLiked(previousIsLiked);
